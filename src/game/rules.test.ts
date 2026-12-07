@@ -91,6 +91,10 @@ describe('délka rozpravy', () => {
     }
   });
 
+  it('nasobekRozpravy nespadne v šatně, kde je míň než pět lidí', () => {
+    for (const n of [0, 1, MIN_HRACU - 1, MAX_HRACU + 1]) expect(nasobekRozpravy(n)).toBe(1);
+  });
+
   it('i nejkratší rozprava má aspoň půl minuty', () => {
     expect(delkaFaze('rozprava', 5, 2, 0.01)).toBeGreaterThanOrEqual(30);
   });

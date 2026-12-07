@@ -104,7 +104,7 @@ změnit i dotazy níž.
 | `rage_klik` | prvek (`button:NOMINOVAT`, `div:`) | poloha v % šířky; hodnota2 v % výšky |
 | `mrtvy_klik` | prvek mimo ovládání (`div:`, `span:`) | poloha |
 | `klik_bez_efektu` | štítek tlačítka bez akce (`DO ŠATNY`) | |
-| `chyba_js` | zpráva; detail2 soubor | |
+| `chyba_js` | zpráva; detail2 soubor, `promise`, nebo `react` (pád obrazovky, ukáže se NĚCO SE ZASEKLO) | |
 | `karta_skryta`, `karta_zpet` | | ms mimo kartu |
 | `sit_vypadek` | viditelnost karty při výpadku | |
 | `sit_navrat` | | po kolika pokusech |

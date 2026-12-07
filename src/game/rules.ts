@@ -90,7 +90,14 @@ export function sestavaPro(pocetHracu: number, uroven: Uroven = UROVEN_VYCHOZI, 
   };
 }
 
+/**
+ * Násobek délky rozpravy. Mimo rozsah sestav (šatna, kde se lidi teprve
+ * scházejí) žádná rozprava neběží, takže se vrátí výchozí jednička, ne
+ * výjimka. Klient počítá délku fáze na každém renderu a výjimka tu shodila
+ * online šatnu, dokud v ní bylo míň než pět lidí.
+ */
 export function nasobekRozpravy(pocetHracu: number, uroven: Uroven = UROVEN_VYCHOZI): number {
+  if (SABOTERI[pocetHracu] == null) return 1;
   return sestavaPro(pocetHracu, uroven).rozprava;
 }
 

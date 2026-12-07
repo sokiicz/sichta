@@ -24,6 +24,7 @@ import { useHra, type Rezim } from './net/useHra';
 import { useOzvuceni } from './ui/zvuk';
 import { zakladnaUrl, zalozitMistnost } from './net/klient';
 import { platnyKod } from './game/kod';
+import { CERSTVE_SEZENI, nacistSezeni, ulozitSezeni, type Sezeni } from './net/sezeni';
 
 // ---------------------------------------------------------------- předání
 
@@ -105,34 +106,8 @@ function useOdpocetLokalni(klic: string, delka: number, bezi: boolean, onDoslo: 
 
 // ---------------------------------------------------------------- sezení
 
-/**
- * Online sezení: kód místnosti a přezdívka. Token drží klient v localStorage
- * už dřív, ale bez kódu a jména se po obnovení stránky nemá kam vrátit.
- * Čerstvé sezení se obnoví samo, starší se jen nabídne na úvodu.
- */
-const KLIC_SEZENI = 'sichta:sezeni';
-
 /** „1 hráč", „3 hráči", „5 hráčů". */
 const hracu = (n: number) => `${n} ${n === 1 ? 'hráč' : n >= 2 && n <= 4 ? 'hráči' : 'hráčů'}`;
-const CERSTVE_SEZENI = 3 * 60 * 60 * 1000;
-
-interface Sezeni { kod: string; jmeno: string; kdy: number }
-
-function nacistSezeni(): Sezeni | null {
-  try {
-    const r = localStorage.getItem(KLIC_SEZENI);
-    if (!r) return null;
-    const s = JSON.parse(r) as Sezeni;
-    return s && typeof s.kod === 'string' && typeof s.jmeno === 'string' ? s : null;
-  } catch { return null; }
-}
-
-function ulozitSezeni(s: Sezeni | null) {
-  try {
-    if (s) localStorage.setItem(KLIC_SEZENI, JSON.stringify(s));
-    else localStorage.removeItem(KLIC_SEZENI);
-  } catch { /* soukromé okno */ }
-}
 
 const NAZVY_FAZI: Record<string, string> = {
   satna: 'v šatně', rozdani: 'u rozdání rolí', predel: 'na začátku šichty', zadani: 'u zadání šichty',
