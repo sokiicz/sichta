@@ -52,9 +52,9 @@ co by lákalo do ní koukat.
 | # | Obrazovka | Telefon | Obsah |
 |---|---|---|---|
 | A1 | **Úvod** | v ruce | Značka, dvě tlačítka: Založit šichtu / Připojit se |
-| A2 | **Kód místnosti** | v ruce | Šest znaků, velká klávesnice. Sken QR není, odkaz ze šatny ho nahrazuje |
+| A2 | **Kód místnosti** | v ruce | Šest znaků, velká klávesnice. Skener v appce není: QR kód ze šatny přečte foťák telefonu a otevře rovnou přezdívku |
 | A3 | **Jméno** | v ruce | Jedno pole, návrh z posledně |
-| A4 | **Šatna** | v ruce | Kód a odkaz pro ostatní, soupiska (odpojení zvlášť), zakladatel může vyhodit |
+| A4 | **Šatna** | v ruce | Kód, odkaz a QR kód pro ostatní (ťuknutím přes celý displej), soupiska (odpojení zvlášť), zakladatel může vyhodit |
 | A5 | **Nastavení** | v ruce | Jen zakladatel. Režim podle počtu, přepínače v3 |
 
 ### B. Rozdání rolí
@@ -122,7 +122,7 @@ co by lákalo do ní koukat.
 | H5 | **Pauza** | v ruce | Odpočet viditelně stojí a je vidět proč a jak dlouho. Vrátí se na stejné vteřině |
 | H6 | **Tudy ne** | v ruce | Server nepustil dovnitř: hra už běží, je plno, chybí přezdívka |
 
-**Celkem 35 obrazovek.** Všechny jsou postavené v `src/screens/`. Sken QR z návrhu nahradil odkaz.
+**Celkem 35 obrazovek.** Všechny jsou postavené v `src/screens/`. Sken QR z návrhu nahradil odkaz a QR kód v šatně, který čte foťák telefonu.
 
 **Názvosloví:** vyřazený hráč je **stín**, jeho jediný hlas je **hlas stínu**. Slovo „záhrobí" se nepoužívá.
 

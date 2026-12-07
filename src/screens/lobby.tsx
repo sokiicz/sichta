@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Blok, Fajfka, Hlavicka, Obrazovka, Poznamka, Popisek, RadekHrace,
   Rostouci, Stitek, Tlacitko, TlacitkoOpatrne, Veta, Znacka, Zpet, useNizkyDisplej,
@@ -8,6 +8,7 @@ import { ABECEDA_KODU, DELKA_KODU } from '../game/kod';
 import { jeDivokaSestava } from '../game/rules';
 import type { Nastaveni } from '../game/types';
 import { zaznamenat } from '../ui/telemetrie';
+import { zakodovat } from '../ui/qr';
 
 // ---------------------------------------------------------------- úvod
 
@@ -144,6 +145,75 @@ export function Prezdivka({ vychozi, onHotovo, onZpet, onPravidla }: {
   );
 }
 
+// ---------------------------------------------------------------- QR kód
+
+/**
+ * QR kód s odkazem do šatny. Tmavé moduly na kostní bílé: inverzní kód
+ * (světlý na tmavém) spousta foťáků nepřečte. `okraj` je tichá zóna
+ * v modulech, norma chce čtyři, z blízka stačí dva.
+ */
+function QrKod({ text, velikost, okraj = 4 }: { text: string; velikost: number | string; okraj?: number }) {
+  const qr = useMemo(() => zakodovat(text), [text]);
+  if (!qr) return null;
+  const n = qr.velikost + okraj * 2;
+  let d = '';
+  qr.moduly.forEach((radek, y) => radek.forEach((tmavy, x) => {
+    if (tmavy) d += `M${x + okraj} ${y + okraj}h1v1h-1z`;
+  }));
+  return (
+    <svg
+      viewBox={`0 0 ${n} ${n}`} width={velikost} height={velikost} shapeRendering="crispEdges"
+      role="img" aria-label="QR kód s odkazem do šatny" style={{ display: 'block' }}
+    >
+      <rect width={n} height={n} style={{ fill: 'var(--ocel-100)' }} />
+      <path d={d} style={{ fill: 'var(--ocel-900)' }} />
+    </svg>
+  );
+}
+
+/** Zvětšený QR kód přes celý displej, ať ho jde naskenovat přes stůl. */
+function VelkyQr({ odkaz, kod, onZavrit }: { odkaz: string; kod: string; onZavrit: () => void }) {
+  return (
+    <div
+      role="dialog" aria-modal="true" aria-label="QR kód šichty"
+      style={{
+        position: 'fixed', inset: 0, zIndex: 50, background: 'var(--ocel-900)',
+        display: 'flex', flexDirection: 'column', gap: 'var(--mezera-m)',
+        padding: 'var(--okraj)',
+        paddingTop: 'max(var(--okraj), env(safe-area-inset-top))',
+        paddingBottom: 'max(var(--okraj), env(safe-area-inset-bottom))',
+      }}
+    >
+      <div style={{ flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: 20, textAlign: 'center' }}>
+        <Popisek>KÓD ŠICHTY</Popisek>
+        <div style={{ fontFamily: 'var(--font-nadpis)', fontSize: 40, lineHeight: 1, letterSpacing: '0.12em', color: 'var(--text-akcent)' }}>{kod}</div>
+        <QrKod text={odkaz} velikost="min(84vw, 52vh, 380px)" />
+        <div style={{ fontSize: 'var(--t-prose-size)', lineHeight: 1.6, color: 'var(--text)', maxWidth: 300 }}>
+          Namiř na kód foťák telefonu. Otevře se šichta a zbývá jen přezdívka.
+        </div>
+      </div>
+      <Tlacitko druh="hlavni" vyska={72} onClick={onZavrit}>ZAVŘÍT</Tlacitko>
+    </div>
+  );
+}
+
+function TlacitkoPoslat({ poslano, onClick, podKodem }: { poslano: boolean; onClick: () => void; podKodem?: boolean }) {
+  return (
+    <button
+      type="button" data-mereni="sdilet" onClick={onClick}
+      style={{
+        alignSelf: podKodem ? 'flex-start' : 'center', marginTop: podKodem ? 5 : 0,
+        flexShrink: 0, minHeight: 44, padding: '0 13px',
+        border: '3px solid var(--ram)', background: 'var(--blok)',
+        fontFamily: 'var(--font-nadpis)', fontSize: 14, letterSpacing: '0.1em', whiteSpace: 'nowrap',
+        color: poslano ? 'var(--patina-400)' : 'var(--text)',
+      }}
+    >
+      {poslano ? 'HOTOVO' : 'POSLAT'}
+    </button>
+  );
+}
+
 // ---------------------------------------------------------------- šatna
 
 export interface HracVSatne { id: string; jmeno: string; zakladatel: boolean; pripojeny: boolean }
@@ -168,6 +238,8 @@ export function Satna({
   const sestava = dost ? sestavaPro(pritomni.length, nastaveni?.uroven, nastaveni?.limitPosun) : null;
   const muzePridat = Boolean(onPridat) && hraci.length < MAX_HRACU;
   const [poslano, setPoslano] = useState(false);
+  const [velkyQr, setVelkyQr] = useState(false);
+  const nizky = useNizkyDisplej();
 
   // Kód jde přečíst nahlas, ale odkaz je rychlejší. Systémové sdílení má
   // každý telefon, schránka je záloha pro prohlížeče, co ho neumí.
@@ -208,28 +280,31 @@ export function Satna({
       />
 
       {kod && (
-        <Blok silny style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '12px 16px' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0 }}>
+        // Nováček u stolu si QR kód naskenuje foťákem a skončí rovnou u přezdívky.
+        // Ťuknutím se kód zvětší přes celý displej. Na nízkém displeji zůstává
+        // blok stejně nízký jako dřív a QR je jen malý, jinak by se ze šatny
+        // vytlačil seznam hráčů.
+        <Blok silny style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: nizky ? 10 : 12, padding: '12px 16px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 5, minWidth: 0, flexGrow: 1 }}>
             <Popisek>KÓD ŠICHTY</Popisek>
-            <span style={{ fontFamily: 'var(--font-nadpis)', fontSize: 34, lineHeight: 1, letterSpacing: '0.12em', color: 'var(--text-akcent)' }}>
+            <span style={{ fontFamily: 'var(--font-nadpis)', fontSize: nizky ? 30 : 34, lineHeight: 1, letterSpacing: '0.12em', color: 'var(--text-akcent)' }}>
               {kod}
             </span>
+            {odkaz && !nizky && <TlacitkoPoslat podKodem poslano={poslano} onClick={poslatOdkaz} />}
           </div>
+          {odkaz && nizky && <TlacitkoPoslat poslano={poslano} onClick={poslatOdkaz} />}
           {odkaz && (
             <button
-              type="button" data-mereni="sdilet" onClick={poslatOdkaz}
-              style={{
-                flexShrink: 0, minHeight: 48, padding: '0 15px',
-                border: '3px solid var(--ram)', background: 'var(--blok)',
-                fontFamily: 'var(--font-nadpis)', fontSize: 14, letterSpacing: '0.1em',
-                color: poslano ? 'var(--patina-400)' : 'var(--text)',
-              }}
+              type="button" data-mereni="qr" onClick={() => setVelkyQr(true)} aria-label="Zvětšit QR kód"
+              style={{ flexShrink: 0, padding: 0, border: 'none', background: 'none' }}
             >
-              {poslano ? 'HOTOVO' : 'POSLAT'}
+              <QrKod text={odkaz} velikost={nizky ? 56 : 108} okraj={2} />
             </button>
           )}
         </Blok>
       )}
+
+      {velkyQr && odkaz && kod && <VelkyQr odkaz={odkaz} kod={kod} onZavrit={() => setVelkyQr(false)} />}
 
       <Poznamka>
         Poprvé u stolu? Ať si každý projde PRAVIDLA nahoře, na svém telefonu.
