@@ -31,7 +31,7 @@ export class Zachrana extends Component<{ children: ReactNode; onUvod: () => voi
             Aplikace narazila na chybu. Hra po síti běží na serveru dál a po načtení se do ní vrátíš.
           </div>
         </div>
-        <Tlacitko druh="hlavni" vyska={76} onClick={() => window.location.reload()}>NAČÍST ZNOVU</Tlacitko>
+        <Tlacitko druh="hlavni" vyska={62} onClick={() => window.location.reload()}>NAČÍST ZNOVU</Tlacitko>
         <Tlacitko vyska={60} onClick={() => { this.props.onUvod(); window.location.reload(); }}>ZPĚT NA ÚVOD</Tlacitko>
       </Obrazovka>
     );

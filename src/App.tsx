@@ -6,7 +6,7 @@ import { Obrazovka, Pomucky, Popisek, PredejDrzitele, Tlacitko, Znacka } from '.
 import { KodSichty, Nepustili, Prezdivka, Pripojuji, Satna, Uvod } from './screens/lobby';
 import { CekaSe, TvaRole } from './screens/role';
 import { Predel, Septanda, Vysledek, Volba as VolbaSichty, Zadani } from './screens/sichta';
-import { Hlasy, Kandidati, Nominace, PosledniSlovo, Rada, Rozprava, Vyhosteni } from './screens/rada';
+import { Hlasy, Kandidati, NIKOHO, Nominace, PosledniSlovo, Rada, Rozprava, Vyhosteni, ZDRZET } from './screens/rada';
 import { CekaNoc, Obet, Odmeny, POPIS_ODMENY, Podezrely, Rano } from './screens/noc';
 import { Konec, Odhaleni, Prehled, type KoloPrehled, type Odhaleny } from './screens/konec';
 import { Pauza, Pravidla } from './screens/pomocne';
@@ -22,7 +22,7 @@ import type { HracId, Odmena } from './game/types';
 import type { KoloVerejne, Pohled } from './game/pohled';
 import { useHra, type Rezim } from './net/useHra';
 import { useOzvuceni } from './ui/zvuk';
-import { zakladnaUrl, zalozitMistnost } from './net/klient';
+import { obsazenaJmena, zakladnaUrl, zalozitMistnost } from './net/klient';
 import { platnyKod } from './game/kod';
 import { CERSTVE_SEZENI, nacistSezeni, ulozitSezeni, type Sezeni } from './net/sezeni';
 
@@ -42,7 +42,7 @@ function Predej({ komu, onPrevzal }: { komu: string; onPrevzal: () => void }) {
           Ostatní se teď nedívají. Až budeš mít telefon v ruce, ťukni.
         </div>
       </div>
-      <Tlacitko druh="hlavni" vyska={82} onClick={onPrevzal}>MÁM HO</Tlacitko>
+      <Tlacitko druh="hlavni" vyska={68} onClick={onPrevzal}>MÁM HO</Tlacitko>
     </Obrazovka>
   );
 }
@@ -141,6 +141,18 @@ export default function App() {
 
   const jeOnline = rezim === 'online';
   const siteDostupna = zakladnaUrl().length > 0;
+
+  // Kdo se připojuje do cizí šatny, nemá v nabídce vidět přezdívky, které už
+  // někdo má. Lidi si vybírají naráz, tak se seznam obnovuje, dokud se vybírá.
+  const [obsazenaOnline, setObsazenaOnline] = useState<string[]>([]);
+  useEffect(() => {
+    if (krok !== 'prezdivka' || !jeOnline || zalozit || !kod) { setObsazenaOnline([]); return; }
+    let konec = false;
+    const nacist = () => { void obsazenaJmena(kod).then((j) => { if (!konec) setObsazenaOnline(j); }); };
+    nacist();
+    const t = setInterval(nacist, 3000);
+    return () => { konec = true; clearInterval(t); };
+  }, [krok, jeOnline, zalozit, kod]);
 
   // Nahlas hraje jeden telefon. Po síti ten zakladatelův, jinak by osm
   // telefonů houkalo přes sebe.
@@ -264,7 +276,7 @@ export default function App() {
     const rozehrana = ulozena
       ? `Na tomhle telefonu je rozehraná partie: ${hracu(ulozena.hracu)}, právě ${NAZVY_FAZI[ulozena.faze] ?? ulozena.faze}.`
       : stareSezeni
-        ? `Naposledy jsi hrál online v šichtě ${stareSezeni.kod} jako ${stareSezeni.jmeno}.`
+        ? `Poslední online šichta: ${stareSezeni.kod}, přezdívka ${stareSezeni.jmeno}.`
         : null;
     const pokracovat = ulozena
       ? () => { zaznamenat('pokracovat', { detail: 'hotseat', detail2: ulozena.faze }); hra.hotseatObnovit(); setRezim('hotseat'); setKrok(ulozena.faze === 'satna' ? 'satna' : 'hra'); }
@@ -301,6 +313,7 @@ export default function App() {
     return (
       <Prezdivka
         vychozi={jmeno}
+        obsazena={jeOnline ? obsazenaOnline : (hotseatStav?.hraci ?? []).map((h) => h.jmeno)}
         onZpet={() => setKrok(jeOnline && !zalozit ? 'kod' : 'uvod')}
         onPravidla={doPravidel}
         onHotovo={async (j) => {
@@ -492,23 +505,26 @@ export default function App() {
               potreba: p.stul.potrebaProSkok,
               jaChci: p.stul.chtejiDal.includes(ja),
             } : null}
+            septandy={jeOnline ? p.ja.septandy : null}
             onDal={dal}
             onChciDal={() => poslat({ typ: 'CHCI_DAL', id: ja })}
           />
         );
 
       case 'nominace': {
-        const c = vybrane(p.ja.nominoval);
+        const odeslano = p.ja.nominoval ?? (p.ja.nenominuju ? NIKOHO : null);
+        const c = vybrane(odeslano);
         return (
           <Nominace
             kdo={p.hraci.map((h) => ({ id: h.id, jmeno: h.jmeno, zivy: h.zivy }))}
             jaId={ja} vybrany={c} sekundy={cas}
-            odevzdano={p.ja.nominoval ?? (p.ja.nenominuju ? 'nikoho' : null)}
+            odevzdano={odeslano}
             imunni={p.stul.imunni}
             onVybrat={setVyber}
             onPotvrdit={() => {
-              if (c) poslat({ typ: 'NOMINOVAT', id: ja, cil: c });
-              else poslat({ typ: 'NENOMINUJU', id: ja });
+              if (!c) return;
+              if (c === NIKOHO) poslat({ typ: 'NENOMINUJU', id: ja });
+              else poslat({ typ: 'NOMINOVAT', id: ja, cil: c });
               hotovo();
             }}
           />
@@ -542,17 +558,19 @@ export default function App() {
         );
 
       case 'rada': {
-        const c = vybrane(p.ja.hlasoval);
+        const odeslano = p.ja.hlasoval ?? (p.ja.zdrzelSeHlasovani ? ZDRZET : null);
+        const c = vybrane(odeslano);
         return (
           <Rada
             kandidati={p.stul.kandidati.map((id) => ({ id, jmeno: jm(id), zivy: true }))}
             vybrany={c} sekundy={cas}
             jsemStin={!(jaHrac?.zivy ?? true)} hlasUtracen={jaHrac?.hlasStinuUtracen ?? false}
-            odevzdano={p.ja.hlasoval ?? (p.ja.zdrzelSeHlasovani ? 'zdrzel' : null)}
+            odevzdano={odeslano}
             onVybrat={setVyber}
             onPotvrdit={() => {
-              if (c) poslat({ typ: 'HLASOVAT', id: ja, cil: c });
-              else poslat({ typ: 'ZDRZUJU_SE', id: ja });
+              if (!c) return;
+              if (c === ZDRZET) poslat({ typ: 'ZDRZUJU_SE', id: ja });
+              else poslat({ typ: 'HLASOVAT', id: ja, cil: c });
               hotovo();
             }}
           />
@@ -639,7 +657,7 @@ export default function App() {
               />
             );
           }
-          return cekani(`Vzal sis ${POPIS_ODMENY[p.stul.odmena].nadpis}.`);
+          return cekani(`Tvoje odměna: ${POPIS_ODMENY[p.stul.odmena].nadpis}.`);
         }
 
         if (jsemSaboter) {
@@ -750,6 +768,7 @@ export default function App() {
         spoluSaboteri: p.ja.spoluSaboteri,
         jsemPredak: p.ja.jsemPredak,
         pocetSaboteru: p.pocetSaboteru,
+        septandy: p.ja.septandy,
       }
     : null;
 

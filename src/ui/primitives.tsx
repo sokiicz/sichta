@@ -97,11 +97,15 @@ export function Obrazovka({
         />
       )}
       <PruhDrzitele />
+      {/* Pojistka: kdyby se obsah nevešel, posouvá se celá obrazovka. Nic
+          nesmí zůstat oříznuté tam, kam prst nedosáhne. */}
       <div
         style={{
           position: 'relative',
           flexGrow: 1,
           minHeight: 0,
+          overflowY: 'auto',
+          overscrollBehavior: 'contain',
           display: 'flex',
           flexDirection: 'column',
           gap: 'var(--mezera-m)',
@@ -118,11 +122,30 @@ export function Obrazovka({
   );
 }
 
-/** Roste a scrolluje se uvnitř, aby hlavní tlačítko zůstalo dole i na malém displeji. */
-export function Rostouci({ children, style }: { children: ReactNode; style?: CSSProperties }) {
+/**
+ * Roste a posouvá se uvnitř, aby hlavní tlačítko zůstalo dole i na malém
+ * displeji. Pod `MIN_ROSTOUCI` se nezmenší: to se radši posune celá obrazovka,
+ * než aby ze seznamu zbyla škvíra na jeden řádek.
+ *
+ * Zarovnání na střed nebo dolů se nedělá přes `justifyContent`. Přetékající
+ * obsah by pak utekl i nahoru, kam se posunout nedá, a první položka by
+ * zmizela (stalo se v radě se čtyřmi kandidáty). Automatické okraje se při
+ * přetečení samy vynulují.
+ */
+const MIN_ROSTOUCI = 150;
+
+export function Rostouci({ children, style, zarovnat }: {
+  children: ReactNode; style?: CSSProperties;
+  zarovnat?: 'stred' | 'dolu';
+}) {
+  const mezera = style?.gap ?? 'var(--mezera-s)';
   return (
-    <div style={{ flexGrow: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 'var(--mezera-s)', ...style }}>
-      {children}
+    <div style={{ flexGrow: 1, minHeight: MIN_ROSTOUCI, overflowY: 'auto', overscrollBehavior: 'contain', display: 'flex', flexDirection: 'column', gap: mezera, ...style }}>
+      {zarovnat ? (
+        <div style={{ marginTop: 'auto', marginBottom: zarovnat === 'stred' ? 'auto' : 0, flexShrink: 0, display: 'flex', flexDirection: 'column', gap: mezera }}>
+          {children}
+        </div>
+      ) : children}
     </div>
   );
 }
@@ -134,11 +157,11 @@ export function Hlavicka({ nadpis, vpravo, akcent }: { nadpis: string; vpravo?: 
     <header
       style={{
         display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
-        gap: 12, borderBottom: '4px solid var(--ram)', paddingBottom: 12,
+        gap: 12, borderBottom: '4px solid var(--ram)', paddingBottom: 8, flexShrink: 0,
       }}
     >
       <h1 style={{
-        margin: 0, fontFamily: 'var(--font-nadpis)', fontWeight: 400,
+        margin: 0, fontFamily: 'var(--font-nadpis)', fontWeight: 400, whiteSpace: 'nowrap',
         fontSize: 'var(--t-title-size)', letterSpacing: 'var(--t-title-ls)',
         color: akcent ? 'var(--text-akcent)' : 'var(--text)',
       }}>
@@ -183,7 +206,7 @@ export function Blok({
       style={{
         border: `${silny ? 'var(--ram-akce)' : 'var(--ram-blok)'} solid ${akcentni ? 'var(--rez-400)' : 'var(--ram)'}`,
         background: akcentni ? 'rgba(232,139,69,0.10)' : 'var(--blok)',
-        padding: 16, display: 'flex', flexDirection: 'column', gap: 12, ...style,
+        padding: 13, display: 'flex', flexDirection: 'column', gap: 9, flexShrink: 0, ...style,
       }}
     >
       {popisek && <Popisek>{popisek}</Popisek>}
@@ -214,7 +237,7 @@ export function Poznamka({ children, varovna }: { children: ReactNode; varovna?:
     <p style={{
       margin: 0, borderLeft: `4px solid ${varovna ? 'var(--rez-500)' : 'var(--ram)'}`,
       background: varovna ? 'rgba(196,98,44,0.12)' : 'transparent',
-      padding: '12px 14px', fontSize: 'var(--t-prose-size)',
+      padding: '8px 12px', fontSize: 'var(--t-prose-size)', flexShrink: 0,
       lineHeight: 'var(--t-prose-lh)', color: 'var(--text)',
     }}>
       {children}
@@ -257,15 +280,21 @@ function bezEfektu(stitek: string | undefined) {
   return () => zaznamenat('klik_bez_efektu', { detail: stitek ?? '' });
 }
 
+/** Od kolika znaků se nápis tlačítka sám zmenší, ať se na úzkém telefonu neláme do tří řádků. */
+const DLOUHY_NAPIS = 11;
+
 export function Tlacitko({
-  children, onClick, druh = 'vedlejsi', vyska = 'var(--tlacitko-h)', zvoleno, popis, male,
+  children, onClick, druh = 'vedlejsi', vyska = 'var(--tlacitko-h)', zvoleno, popis, male, ikona,
 }: {
   children: ReactNode; onClick?: () => void; druh?: Druh;
   vyska?: number | string; zvoleno?: boolean; popis?: string;
   /** Menší písmo pro delší nápisy, ať se na úzkém telefonu nelámou. */
   male?: boolean;
+  /** Značka před nápisem, třeba fajfka u odeslané volby. */
+  ikona?: ReactNode;
 }) {
   const stitek = stitekNapisu(popis ?? children);
+  const malePismo = male || (typeof children === 'string' && children.length > DLOUHY_NAPIS);
   return (
     <button
       type="button"
@@ -274,14 +303,15 @@ export function Tlacitko({
       aria-label={popis}
       aria-pressed={zvoleno}
       style={{
-        width: '100%', minHeight: vyska, flexShrink: 0,
-        fontFamily: 'var(--font-nadpis)', fontSize: male ? 22 : 'var(--t-button-size)',
-        letterSpacing: male ? '0.14em' : 'var(--t-button-ls)',
+        width: '100%', minHeight: vyska, flexShrink: 0, padding: '6px 12px',
+        fontFamily: 'var(--font-nadpis)', fontSize: malePismo ? 21 : 'var(--t-button-size)',
+        letterSpacing: malePismo ? '0.1em' : 'var(--t-button-ls)', lineHeight: 1.15,
         ...(zvoleno ? DRUHY.hlavni : DRUHY[druh]),
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
       }}
     >
-      {children}
+      {ikona}
+      <span>{children}</span>
     </button>
   );
 }
@@ -312,16 +342,29 @@ export function TlacitkoOpatrne({
   );
 }
 
-/** Volba ze seznamu. Text vlevo, ať se dá číst při rychlém projíždění. */
+/**
+ * Volba ze seznamu. Text vlevo, ať se dá číst při rychlém projíždění.
+ *
+ * Dva stavy, které se nesmí plést: **vybráno** (jen na tomhle telefonu, ještě
+ * neodešlo) má rezavý obrys, **odesláno** (server to má a platí to) má plnou
+ * rezavou výplň a fajfku. Po playtestu 2026-12 nebylo poznat, co už platí.
+ */
 export function Volba({
-  children, onClick, zvoleno, vypnuto, vpravo, popis,
+  children, onClick, zvoleno, odeslano, vypnuto, vpravo, popis,
 }: {
-  children: ReactNode; onClick?: () => void; zvoleno?: boolean; vypnuto?: boolean; vpravo?: ReactNode;
+  children: ReactNode; onClick?: () => void;
+  /** Vybráno na telefonu. */
+  zvoleno?: boolean;
+  /** Tohle má server. Platí, i když je právě vybrané něco jiného. */
+  odeslano?: boolean;
+  vypnuto?: boolean; vpravo?: ReactNode;
   /** Přístupný název, když nápis sám neříká, co se přepíná. */
   popis?: string;
 }) {
   // Nápis volby bývá jméno hráče, do měření jde jen popis nebo obecná „volba".
   const stitek = stitekNapisu(popis) ?? 'volba';
+  const plna = zvoleno && odeslano;
+  const obrys = zvoleno && !odeslano;
   return (
     <button
       type="button"
@@ -331,20 +374,23 @@ export function Volba({
       aria-label={popis ?? (typeof children === 'string' ? children : undefined)}
       aria-pressed={zvoleno}
       style={{
-        width: '100%', minHeight: 62, flexShrink: 0,
+        width: '100%', minHeight: 54, flexShrink: 0,
         display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
-        padding: '0 16px', textAlign: 'left',
+        padding: '0 14px', textAlign: 'left',
         fontFamily: 'var(--font-nadpis)', fontSize: 'var(--t-name-size)',
         letterSpacing: 'var(--t-name-ls)',
-        border: `${zvoleno ? 'var(--ram-akce)' : 'var(--ram-blok)'} solid ${
-          zvoleno ? 'var(--rez-400)' : vypnuto ? 'var(--ram-tlum)' : 'var(--ram)'
+        border: `${zvoleno ? 'var(--ram-akce)' : 'var(--ram-blok)'} ${odeslano && !zvoleno ? 'dashed' : 'solid'} ${
+          zvoleno || odeslano ? 'var(--rez-400)' : vypnuto ? 'var(--ram-tlum)' : 'var(--ram)'
         }`,
-        background: zvoleno ? 'var(--rez-400)' : vypnuto ? 'transparent' : 'var(--blok)',
-        color: zvoleno ? 'var(--ocel-800)' : vypnuto ? 'var(--ocel-400)' : 'var(--text)',
+        background: plna ? 'var(--rez-400)' : obrys ? 'rgba(232,139,69,0.16)' : vypnuto ? 'transparent' : 'var(--blok)',
+        color: plna ? 'var(--ocel-800)' : obrys ? 'var(--text-akcent)' : vypnuto ? 'var(--ocel-400)' : 'var(--text)',
       }}
     >
       <span>{children}</span>
-      {vpravo}
+      <span style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+        {vpravo}
+        {odeslano && <StavOdeslani plna={!!plna} />}
+      </span>
     </button>
   );
 }
@@ -384,11 +430,45 @@ export function RadekHrace({
   );
 }
 
-export function Fajfka() {
+export function Fajfka({ barva = 'var(--rez-400)' }: { barva?: string }) {
   return (
-    <svg width="18" height="14" viewBox="0 0 20 15" fill="none" aria-hidden="true">
-      <path d="M1 7.5L7 13.5L19 1.5" stroke="var(--rez-400)" strokeWidth="3" />
+    <svg width="18" height="14" viewBox="0 0 20 15" fill="none" aria-hidden="true" style={{ flexShrink: 0 }}>
+      <path d="M1 7.5L7 13.5L19 1.5" stroke={barva} strokeWidth="3" />
     </svg>
+  );
+}
+
+/** Značka u odeslané volby. Na plné výplni tmavá, jinak rezavá. */
+function StavOdeslani({ plna }: { plna: boolean }) {
+  const barva = plna ? 'var(--ocel-800)' : 'var(--rez-400)';
+  return (
+    <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontFamily: 'var(--font-text)', fontSize: 11, fontWeight: 700, letterSpacing: '0.16em', color: barva }}>
+      <Fajfka barva={barva} />
+      {plna ? 'ODESLÁNO' : 'PLATÍ'}
+    </span>
+  );
+}
+
+/**
+ * Řádek pod potvrzovacím tlačítkem: co z toho právě platí. Odpovídá na
+ * otázku z playtestu „je to potvrzené, nebo ne?".
+ */
+export function StavVolby({ vybrano, odeslano, nazev }: {
+  /** Co je vybrané na telefonu. */
+  vybrano: string | null;
+  /** Co má server. */
+  odeslano: string | null;
+  /** Jak se odeslaná volba jmenuje na obrazovce. */
+  nazev: (id: string) => string;
+}) {
+  let text: string;
+  if (odeslano === null) text = vybrano === null ? 'Zatím nic neodešlo.' : 'Vybráno, ale ještě neodesláno.';
+  else if (vybrano === odeslano || vybrano === null) text = 'Odesláno. Změnit to jde, dokud běží čas.';
+  else text = `Pořád platí: ${nazev(odeslano)}. Změna platí až po ťuknutí na tlačítko.`;
+  return (
+    <div style={{ flexShrink: 0, textAlign: 'center', fontSize: 'var(--t-meta-size)', fontWeight: 600, letterSpacing: '0.04em', lineHeight: 1.4, color: odeslano !== null && vybrano !== null && vybrano !== odeslano ? 'var(--text-akcent)' : 'var(--text-tlum)' }}>
+      {text}
+    </div>
   );
 }
 
@@ -405,7 +485,7 @@ export function Odpocet({ sekundy, obri }: { sekundy: number | null; obri?: bool
       dateTime={`PT${Math.max(0, sekundy)}S`}
       style={{
         fontFamily: 'var(--font-nadpis)',
-        fontSize: obri ? 110 : 'var(--t-timer-size)',
+        fontSize: obri ? 'clamp(72px, 14vh, 110px)' : 'var(--t-timer-size)',
         lineHeight: obri ? 0.88 : 1,
         color: specha ? 'var(--rez-500)' : obri ? 'var(--ocel-50)' : 'var(--rez-400)',
         animation: specha ? 'tep 1000ms ease-in-out infinite' : undefined,

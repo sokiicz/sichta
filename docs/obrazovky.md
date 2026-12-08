@@ -85,10 +85,10 @@ co by lákalo do ní koukat.
 
 | # | Obrazovka | Telefon | Obsah |
 |---|---|---|---|
-| E1 | **Rozprava** | **dolů** | Jen obří odpočet. Nic jiného. Historie je zamčená |
-| E2 | **Nominace** | v ruce | Vyber jednoho, nebo nikoho. Jedno tlačítko, ťuknutí na vybraného ho odznačí |
+| E1 | **Rozprava** | **dolů** | Jen obří odpočet. Historie je zamčená. Online lišta „podrž: tvoje šeptanda“, stejná pro všechny |
+| E2 | **Nominace** | v ruce | Vyber jednoho, nebo řádek NIKOHO. Vybráno má obrys, odesláno výplň s fajfkou, pod tlačítkem řádek, co platí |
 | E3 | **Výsledek nominací** | v ruce | Kdo postupuje do rady a s kolika nominacemi, kdo nepostupuje, kdo má imunitu |
-| E4 | **Rada** | v ruce | Hlasování mezi dvěma. Stíny mají hlas stínu |
+| E4 | **Rada** | v ruce | Hlasování mezi kandidáty, plus řádek ZDRŽET SE. Stíny mají hlas stínu. Stejné stavy jako nominace |
 | E5 | **Poslední slovo** | dolů | Každý kandidát zvlášť: kdo právě mluví, kolik zbývá, kdo je další |
 | E5b | **Odhalení hlasů** | v ruce | Kdo koho volil, včetně hlasů stínů. Odkrývá se po jednom, nakonec kdo se zdržel a kdo nehlasoval |
 | E6 | **Vyhoštění** | v ruce | Kdo odchází a jaká byl role. Razítko |

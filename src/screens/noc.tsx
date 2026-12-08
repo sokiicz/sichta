@@ -7,7 +7,7 @@ import type { Kdo } from './rada';
 
 export const POPIS_ODMENY: Record<Odmena, { nadpis: string; text: string }> = {
   vrazda: { nadpis: 'VRAŽDA', text: 'Jeden hráč dnes v noci končí. V příštím kole vražda nepůjde, dvě kola po sobě to nejde.' },
-  imunita: { nadpis: 'IMUNITA', text: 'Kdokoliv podle tvé volby nemůže být v nejbližší radě vyhoštěn. I pracant. Ráno se to řekne celému stolu.' },
+  imunita: { nadpis: 'IMUNITA', text: 'Kdokoliv podle tvé volby má v nejbližší radě ochranu před vyhoštěním. I pracant. Ráno se to řekne celému stolu.' },
   tma: { nadpis: 'TMA', text: 'U nejbližší rady se neukáže, kdo koho volil. Že bude potmě, se stůl dozví ráno.' },
 };
 
@@ -81,9 +81,9 @@ export function Odmeny({ dostupne, vybrana, cil, hraci, onVybrat, onCil, onPotvr
         )}
       </Rostouci>
 
-      <Poznamka>Ostatní sabotéři uvidí, co jsi vybral. Stůl se to dozví ráno.</Poznamka>
+      <Poznamka>Ostatní sabotéři uvidí tvoji volbu. Stůl se to dozví ráno.</Poznamka>
 
-      <Tlacitko druh={hotovo ? 'hlavni' : 'tichy'} vyska={78} onClick={hotovo ? onPotvrdit : undefined}>
+      <Tlacitko druh={hotovo ? 'hlavni' : 'tichy'} vyska={64} onClick={hotovo ? onPotvrdit : undefined}>
         {!vybrana ? 'VYBER SI' : potrebaCil && !chraneny ? 'KOHO CHRÁNIT?' : `VZÍT ${POPIS_ODMENY[vybrana].nadpis}${chraneny ? `: ${chraneny.jmeno.toUpperCase()}` : ''}`}
       </Tlacitko>
     </Obrazovka>
@@ -147,8 +147,8 @@ export function Obet({ cile, vybrany, sekundy, jsemPredak, odmena, navrhy, odevz
           const kdo = navrhujici(c.id);
           return (
             <Volba
-              key={c.id} zvoleno={c.id === vybrany} vypnuto={c.spolusaboter}
-              onClick={() => onVybrat(c.id === vybrany ? null : c.id)}
+              key={c.id} zvoleno={c.id === vybrany} odeslano={c.id === odevzdano} vypnuto={c.spolusaboter}
+              onClick={() => onVybrat(c.id)}
               vpravo={
                 c.spolusaboter
                   ? <Stitek tlumeny>SABOTÉR</Stitek>
@@ -165,11 +165,14 @@ export function Obet({ cile, vybrany, sekundy, jsemPredak, odmena, navrhy, odevz
 
       <Poznamka varovna>Zabít toho, komu stůl nejvíc věří, bolí nejvíc. Zabít toho, kdo tě tlačí, je nápadné.</Poznamka>
 
-      <Tlacitko druh={cil && !sedi ? 'hlavni' : cil ? 'vedlejsi' : 'tichy'} vyska={78} onClick={cil ? onPotvrdit : undefined}>
+      <Tlacitko
+        druh={cil && !sedi ? 'hlavni' : cil ? 'vedlejsi' : 'tichy'} vyska={64}
+        onClick={cil && !sedi ? onPotvrdit : undefined} ikona={sedi ? <Fajfka /> : undefined}
+      >
         {cil
           ? sedi
             ? `${jsemPredak ? 'ROZHODNUTO' : 'NAVRŽENO'}: ${cil.jmeno.toUpperCase()}`
-            : `${jsemPredak ? 'ROZHODNOUT' : 'NAVRHNOUT'}: ${cil.jmeno.toUpperCase()}`
+            : `${odevzdano ? 'ZMĚNIT NA' : jsemPredak ? 'ROZHODNOUT' : 'NAVRHNOUT'}: ${cil.jmeno.toUpperCase()}`
           : 'VYBER JEDNOHO'}
       </Tlacitko>
       <Odevzdali kolik={odevzdali.kolik} celkem={odevzdali.celkem} />
@@ -195,7 +198,7 @@ export function Podezrely({ cile, vybrany, sekundy, odevzdano, odevzdali, onVybr
 
       <Rostouci style={{ gap: 9 }}>
         {cile.map((c) => (
-          <Volba key={c.id} zvoleno={c.id === vybrany} onClick={() => onVybrat(c.id === vybrany ? null : c.id)}>
+          <Volba key={c.id} zvoleno={c.id === vybrany} odeslano={c.id === odevzdano} onClick={() => onVybrat(c.id)}>
             {c.jmeno.toUpperCase()}
           </Volba>
         ))}
@@ -211,8 +214,11 @@ export function Podezrely({ cile, vybrany, sekundy, odevzdano, odevzdali, onVybr
         </span>
       </Blok>
 
-      <Tlacitko druh={cil && !sedi ? 'hlavni' : cil ? 'vedlejsi' : 'tichy'} vyska={78} onClick={cil ? onPotvrdit : undefined}>
-        {cil ? `${sedi ? 'ZAPSÁNO' : 'ZAPSAT'}: ${cil.jmeno.toUpperCase()}` : 'VYBER JEDNOHO'}
+      <Tlacitko
+        druh={cil && !sedi ? 'hlavni' : cil ? 'vedlejsi' : 'tichy'} vyska={64}
+        onClick={cil && !sedi ? onPotvrdit : undefined} ikona={sedi ? <Fajfka /> : undefined}
+      >
+        {cil ? `${sedi ? 'ZAPSÁNO' : odevzdano ? 'ZMĚNIT NA' : 'ZAPSAT'}: ${cil.jmeno.toUpperCase()}` : 'VYBER JEDNOHO'}
       </Tlacitko>
       <Odevzdali kolik={odevzdali.kolik} celkem={odevzdali.celkem} />
     </Obrazovka>
@@ -242,7 +248,7 @@ export function CekaNoc({ kolik, celkem, sekundy, podil, poznamka, onPreskocit }
 
       {poznamka && <Poznamka>{poznamka}</Poznamka>}
 
-      <div style={{ flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: 10 }}>
+      <div style={{ flexGrow: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: 10 }}>
         <Popisek>ODEVZDALI</Popisek>
         <div style={{ fontFamily: 'var(--font-nadpis)', fontSize: 72, lineHeight: 0.9, color: 'var(--text-akcent)' }}>
           {kolik} / {celkem}
@@ -265,7 +271,7 @@ export function Rano({ kolo, obet, imunni, tma, zivych, stinu, zbyvaSicht, podil
     <Obrazovka zare>
       <Hlavicka nadpis="RÁNO" vpravo={<Stitek tlumeny>PO ŠICHTĚ {kolo}</Stitek>} />
 
-      <div style={{ flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 22 }}>
+      <div style={{ flexGrow: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 22 }}>
         {obet ? (
           <>
             <Razitko nadpis={obet.toUpperCase()} popisek="DNES V NOCI" barva="padlo" naklon={-1.2} prodleva={1600} />
@@ -275,7 +281,7 @@ export function Rano({ kolo, obet, imunni, tma, zivych, stinu, zbyvaSicht, podil
           <>
             <Razitko nadpis="NIKDO" popisek="DNES V NOCI" naklon={-1.2} prodleva={1600} />
             {imunni ? (
-              <Poznamka varovna>Sabotéři si vzali imunitu. {imunni} nemůže být v příští radě vyhoštěn, ať se hlasuje jakkoliv.</Poznamka>
+              <Poznamka varovna>Sabotéři si vzali imunitu. {imunni} má v příští radě ochranu, vyhoštění nehrozí, ať se hlasuje jakkoliv.</Poznamka>
             ) : tma ? (
               <Poznamka varovna>Sabotéři si vzali tmu. U příští rady se neukáže, kdo koho volil.</Poznamka>
             ) : (

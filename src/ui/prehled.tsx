@@ -2,7 +2,8 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Popisek, Tlacitko, TlacitkoOpatrne } from './primitives';
 import { zaznamenat } from './telemetrie';
-import { OdkrytiRole } from '../screens/role';
+import { DrzKOdkryti, OdkrytiRole } from '../screens/role';
+import { SeznamSeptand } from '../screens/sichta';
 import { SeznamKol, type KoloPrehled } from '../screens/konec';
 import { Pravidla } from '../screens/pomocne';
 import type { HracId, Role } from '../game/types';
@@ -22,6 +23,8 @@ export interface DataPrehledu {
   spoluSaboteri: { id: HracId; jmeno: string; predak: boolean }[];
   jsemPredak: boolean;
   pocetSaboteru: number;
+  /** Moje šeptandy ze všech kol. */
+  septandy: { kolo: number; text: string }[];
 }
 
 /** Cesta ven, když se nedá dohrát. Ukončit pro všechny, nebo odejít sám. */
@@ -112,7 +115,7 @@ export function Prehled() {
       <div style={{ flexGrow: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 11 }}>
         <SeznamKol kola={data.kola} prazdne="Ještě neproběhla žádná šichta." />
 
-        <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 10, minHeight: 300 }}>
+        <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 10, flexShrink: 0 }}>
           <Popisek>TVÁ ROLE · JEN PRO TEBE</Popisek>
           <OdkrytiRole
             role={data.role} spoluSaboteri={data.spoluSaboteri}
@@ -120,8 +123,15 @@ export function Prehled() {
           />
         </div>
 
+        <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 10, flexShrink: 0 }}>
+          <Popisek>TVOJE ŠEPTANDY · JEN PRO TEBE</Popisek>
+          <DrzKOdkryti mereni="odkryt-septandu" vyska={170}>
+            <SeznamSeptand septandy={data.septandy} />
+          </DrzKOdkryti>
+        </div>
+
         <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <Popisek>NEJSI SI JISTÝ PRAVIDLEM</Popisek>
+          <Popisek>PRAVIDLA HRY</Popisek>
           <Tlacitko vyska={52} male onClick={() => { zaznamenat('pravidla_v_hre'); setPravidla(true); }}>PRAVIDLA</Tlacitko>
         </div>
 

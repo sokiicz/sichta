@@ -127,6 +127,21 @@ curl -s "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/analytics_en
 
 Token patří do `D:/ai/Apps/Secrets/sichta.txt`, ne do repa.
 
+### Přehled odehraných partií jedním příkazem
+
+`scripts/mereni.mjs` projde místnosti, kde v posledních hodinách začala partie: průběh fází,
+výsledky šicht a rad, noci, pauzy a výpadky, chyby a ťukání naprázdno z telefonů a rozměry oken.
+Přezdívky v měření nejsou, takže je nevypíše. Potřebuje v `Secrets/sichta.txt` proměnné
+`CF_ACCOUNT_ID` a `CF_ANALYTICS_TOKEN` (API token jen s právem Account Analytics Read) a pouští se
+jen přes runner, který výstup rediguje:
+
+```bash
+node D:/AI/Apps/_tools/run-with-env.mjs --env D:/AI/Apps/Secrets/sichta.txt scripts/mereni.mjs --hodin 72
+node D:/AI/Apps/_tools/run-with-env.mjs --env D:/AI/Apps/Secrets/sichta.txt scripts/mereni.mjs --kod ABC123
+```
+
+Stav 2026-12-08: skript je napsaný, ale proti SQL API ještě neběžel, token chybí.
+
 ### Kolik partií a jak dopadly (posledních 30 dní)
 
 ```sql

@@ -159,24 +159,24 @@ export function Volba({ kolo, smena, parta, jaId, sekundy, odevzdano, onVolba, o
 
       {odevzdano ? (
         <>
-          <div style={{ flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 18 }}>
+          <div style={{ flexGrow: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 18 }}>
             <Razitko nadpis={odevzdano === 'kazit' ? 'KAZIT' : 'MAKAT'} popisek="ZAPSÁNO" />
             <Veta>Změnit to už nejde. Nikdo se nedozví, co tu bylo.</Veta>
           </div>
           {onHotovo
-            ? <Tlacitko druh="hlavni" vyska={82} onClick={onHotovo}>HOTOVO</Tlacitko>
+            ? <Tlacitko druh="hlavni" vyska={68} onClick={onHotovo}>HOTOVO</Tlacitko>
             : <Poznamka>Čeká se na zbytek party. Jakmile odevzdají všichni, jde se dál.</Poznamka>}
         </>
       ) : (
         <>
-          <div style={{ flexGrow: 1, minHeight: 0, display: 'flex', alignItems: 'center' }}>
+          <div style={{ flexGrow: 1, display: 'flex', alignItems: 'center' }}>
             <Veta>Vyber, co dnes odvedeš.<br />Nikdo se to nedozví.</Veta>
           </div>
 
           {/* Obě role vidí obě tlačítka úplně stejně. Zašedlé KAZIT by roli prozradilo přes stůl. */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
-            <Tlacitko vyska={84} onClick={() => onVolba('makat')}>MAKAT</Tlacitko>
-            <Tlacitko vyska={84} onClick={() => onVolba('kazit')}>KAZIT</Tlacitko>
+            <Tlacitko vyska={72} onClick={() => onVolba('makat')}>MAKAT</Tlacitko>
+            <Tlacitko vyska={72} onClick={() => onVolba('kazit')}>KAZIT</Tlacitko>
           </div>
 
           <Poznamka>Kazit umí jen sabotér. Pracantovi se volba zapíše jako MAKAT.</Poznamka>
@@ -204,7 +204,7 @@ export function Vysledek({ kolo, smena, padla, sabotazi, parta, jaId, podil, onP
     <Obrazovka>
       <Hlavicka nadpis={`ŠICHTA ${kolo}`} vpravo={<Stitek tlumeny>{NAZEV_SMENY[smena]}</Stitek>} />
 
-      <div style={{ flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 20 }}>
+      <div style={{ flexGrow: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 20 }}>
         <Razitko nadpis={padla ? 'PADLA' : 'PROŠLA'} popisek="VÝSLEDEK" barva={padla ? 'padlo' : 'proslo'} />
 
         {padla && (
@@ -248,6 +248,32 @@ export function Vysledek({ kolo, smena, padla, sabotazi, parta, jaId, podil, onP
 // ---------------------------------------------------------------- šeptanda
 
 /**
+ * Připomínka vlastních šeptand, nejnovější nahoře. Ukazuje se jen držením,
+ * stejně jako role: v rozpravě leží telefon na stole a kolem sedí lidi.
+ */
+export function SeznamSeptand({ septandy }: { septandy: { kolo: number; text: string }[] }) {
+  if (septandy.length === 0) {
+    return (
+      <div style={{ fontSize: 'var(--t-body-size)', fontWeight: 600, lineHeight: 1.4, color: 'var(--text-tlum)' }}>
+        Zatím žádná šeptanda.
+      </div>
+    );
+  }
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      {[...septandy].reverse().map((x, i) => (
+        <div key={x.kolo} style={{ display: 'flex', flexDirection: 'column', gap: 3, borderTop: i ? '2px solid var(--ram)' : undefined, paddingTop: i ? 8 : 0 }}>
+          <Popisek>{`PO ŠICHTĚ ${x.kolo}`}</Popisek>
+          <div style={{ fontFamily: 'var(--font-nadpis)', fontSize: i ? 17 : 21, lineHeight: 1.18, color: i ? 'var(--text)' : 'var(--ocel-50)' }}>
+            {x.text.toUpperCase()}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
  * Šeptanda je soukromá: každý má jinou větu a nikdo ji nemůže ověřit.
  * Text pod ní je nejdůležitější věta na téhle obrazovce. Bez ní se rozprava
  * zvrhne na výslech "ukaž, co ti přišlo", a kdo nemá co ukázat, je hned
@@ -263,7 +289,7 @@ export function Septanda({ text, onHotovo, sekundy }: {
     <Obrazovka tmava>
       <Hlavicka nadpis="ŠEPTANDA" vpravo={sekundy === null ? <Stitek tlumeny>JEN PRO TEBE</Stitek> : <Odpocet sekundy={sekundy} />} />
 
-      <div style={{ flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 22 }}>
+      <div style={{ flexGrow: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 22 }}>
         <svg width="44" height="44" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M12 2a7 7 0 0 0-7 7c0 2.4 1.2 4 2.4 5.3.6.7.9 1.3.9 2.2V17h7.4v-.5c0-.9.3-1.5.9-2.2C17.8 13 19 11.4 19 9a7 7 0 0 0-7-7Z" stroke="var(--rez-400)" strokeWidth="2" />
           <path d="M9.5 20.5h5M10 22.5h4" stroke="var(--rez-400)" strokeWidth="2" strokeLinecap="round" />
@@ -284,7 +310,7 @@ export function Septanda({ text, onHotovo, sekundy }: {
       </div>
 
       {onHotovo
-        ? <Tlacitko druh="hlavni" vyska={82} onClick={onHotovo}>PŘEČTENO</Tlacitko>
+        ? <Tlacitko druh="hlavni" vyska={68} onClick={onHotovo}>PŘEČTENO</Tlacitko>
         : <Poznamka>Za chvíli přijde rozprava. Telefon pak půjde dolů.</Poznamka>}
     </Obrazovka>
   );

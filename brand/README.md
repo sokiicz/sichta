@@ -54,17 +54,30 @@ identicky, ať hráč může kazit nebo ne. Zašedlé tlačítko by roli prozrad
 z druhé strany stolu. Tohle je herní pravidlo vynucené designem, ne
 estetická volba.
 
-**4. Zakrývá se jen obrazovka role.** Tam se nic nemačká, jen čte, takže
-„podrž palec" funguje. Na obrazovkách s tlačítky se nezakrývá nic, protože
-tam není co skrývat: obě role vidí totéž.
+**4. Zakrývá se jen role a připomínka šeptandy.** Tam se nic nemačká, jen
+čte, takže „podrž palec" funguje. Šeptanda se zakrývá v přehledu a v rozpravě,
+kde telefon leží na stole. Lišta je pro každého stejná, ať šeptandu má, nebo
+ne. Na obrazovkách s tlačítky se nezakrývá nic, protože tam není co skrývat:
+obě role vidí totéž. Odkrytý obsah se musí vejít bez posouvání, kdo drží
+lištu, nemá volný prst.
 
 **5. `ocel-400` má na hlavním pozadí kontrast 3,9:1.** Patří na rámy a text
 od 24 px výš. Na drobné písmo jde `ocel-300` (4,7:1) a výš.
 
 **6. Žádné zaoblení** kromě lišty „podrž zde". Ocel se neohýbá.
 
-**7. Dotyková plocha nejméně 44 px.** Hlavní tlačítko volby má 86 px,
-protože se do něj trefuje pod časovým tlakem.
+**7. Dotyková plocha nejméně 44 px.** Hlavní tlačítko volby má 72 px,
+protože se do něj trefuje pod časovým tlakem. Dřív 86 px, po playtestu
+2026-12 menší: obrazovky byly roztahané a seznamy se nevešly.
+
+**8. Vybráno a odesláno se nesmí plést.** Vybraný řádek má rezavý obrys,
+odeslaný plnou rezavou výplň a fajfku. Pod potvrzovacím tlačítkem je vždy
+řádek, co právě platí. „Nikoho" a „zdržet se" mají v seznamu vlastní řádek,
+neschovávají se za odznačení.
+
+**9. Nic nesmí zůstat oříznuté.** Co se nevejde, posouvá se. Na střed se
+zarovnává automatickými okraji, ne `justifyContent: center`, jinak přetečení
+uteče nahoru, kam se posunout nedá.
 
 ## Texty
 

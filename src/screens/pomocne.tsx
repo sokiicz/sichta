@@ -106,7 +106,7 @@ const PRAVIDLA: Karta[] = [
   {
     nadpis: 'KDYŽ SE NĚCO POKAZÍ',
     kroky: [
-      'Někomu vypadne spojení: hra se pro všechny zastaví, odpočet stojí. Po návratu se pokračuje od stejné vteřiny. Zakladatel může rozhodnout, že se hraje bez něj.',
+      'Někomu vypadne spojení: hra se pro všechny zastaví, odpočet stojí. Po návratu se pokračuje od stejné vteřiny. Zakladatel může rozhodnout, že se hraje dál bez toho, kdo chybí.',
       'Zavřená karta nebo obnovená stránka: aplikace tě do tří hodin vrátí zpátky do hry.',
       'Nedá se dohrát: zakladatel šichtu ukončí z pauzy nebo z přehledu, na dvě ťuknutí. Konec je bez vítěze, role se odhalí.',
       'Přehled a zápisník máš na tlačítkách dole. Přehled ukazuje historii šicht a tvou roli, zápisník je jen tvůj.',
@@ -163,7 +163,7 @@ export function Pravidla({ onZpet, vHre }: { onZpet: () => void; vHre?: boolean 
         </div>
       </Rostouci>
 
-      <Tlacitko druh="hlavni" vyska={76} onClick={onZpet}>{vHre ? 'ZPĚT DO HRY' : 'ROZUMÍM'}</Tlacitko>
+      <Tlacitko druh="hlavni" vyska={62} onClick={onZpet}>{vHre ? 'ZPĚT DO HRY' : 'ROZUMÍM'}</Tlacitko>
     </Obrazovka>
   );
 }
@@ -206,7 +206,7 @@ export function Pauza({ kvuli, duvod, faze, zbyvaMs, odMs, posunHodin, jsemZakla
         <Hlavicka nadpis="PAUZA" akcent vpravo={<Stitek tlumeny>{faze.toUpperCase()}</Stitek>} />
       </div>
 
-      <div style={{ flexGrow: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column', justifyContent: 'safe center', alignItems: 'center', gap: 26 }}>
+      <div style={{ flexGrow: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: 26 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
           <svg width="42" height="48" viewBox="0 0 24 28" fill="none" aria-hidden="true">
             <rect x="3" y="3" width="6" height="22" fill="var(--rez-400)" />
@@ -242,9 +242,9 @@ export function Pauza({ kvuli, duvod, faze, zbyvaMs, odMs, posunHodin, jsemZakla
       {jsemZakladatel ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <Popisek>ROZHODUJEŠ TY</Popisek>
-          <Tlacitko vyska={76} onClick={onHratBezNej}>HRÁT BEZ NĚJ</Tlacitko>
+          <Tlacitko vyska={62} onClick={onHratBezNej}>HRÁT DÁL</Tlacitko>
           <span style={{ fontSize: 'var(--t-meta-size)', fontWeight: 600, lineHeight: 1.5, color: 'var(--text-tlum)' }}>
-            Hrát bez něj znamená, že jeho volba propadne, jako by nic neodevzdal. Jakmile se vrátí, hraje zase normálně.
+            Když se hraje dál, volba toho, kdo chybí, propadne. Po návratu hraje {kvuli} zase normálně.
           </span>
           {onUkoncit && (
             <TlacitkoOpatrne onClick={onUkoncit} potvrzeni="OPRAVDU UKONČIT PRO VŠECHNY?">UKONČIT ŠICHTU</TlacitkoOpatrne>
@@ -252,7 +252,7 @@ export function Pauza({ kvuli, duvod, faze, zbyvaMs, odMs, posunHodin, jsemZakla
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <Poznamka>Zakladatel rozhodne, jestli se čeká dál, nebo se hraje bez něj.</Poznamka>
+          <Poznamka>Zakladatel rozhodne, jestli se čeká dál, nebo se hraje bez toho, kdo chybí.</Poznamka>
           {onOdejit && (
             <TlacitkoOpatrne onClick={onOdejit} potvrzeni="OPRAVDU ODEJÍT?">ODEJÍT ZE ŠICHTY</TlacitkoOpatrne>
           )}

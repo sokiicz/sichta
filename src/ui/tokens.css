@@ -60,11 +60,11 @@
   --ram-akce:    4px;   /* blok nebo tlačítko nesoucí rozhodnutí */
   --mezera-xs:    6px;
   --mezera-s:    12px;
-  --mezera-m:    18px;
-  --mezera-l:    26px;
-  --okraj:       26px;  /* vnější okraj obrazovky */
+  --mezera-m:    12px;
+  --mezera-l:    20px;
+  --okraj:       18px;  /* vnější okraj obrazovky; po playtestu 2026-12 menší, bylo to roztahané */
   --dotyk-min:   44px;  /* nejmenší dotyková plocha */
-  --tlacitko-h:  86px;  /* hlavní tlačítko volby */
+  --tlacitko-h:  72px;  /* hlavní tlačítko volby */
 }
 
 /* ---------------------------------------------------------- základ stránky */

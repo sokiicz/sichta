@@ -235,7 +235,14 @@ export class Mistnost {
     if (!this.kod) this.kod = url.pathname.split('/')[3] ?? '';
 
     if (req.headers.get('Upgrade') !== 'websocket') {
-      return json({ faze: this.stav.faze, hracu: this.stav.hraci.length });
+      // Přezdívky jen v šatně: kdo se chystá připojit, nemá si vybrat už
+      // zabranou. Je to totéž, co uvidí v šatně po připojení. Za šatnou je
+      // seznam prázdný, protože se tam už stejně nikdo nový nepřipojí.
+      return json({
+        faze: this.stav.faze,
+        hracu: this.stav.hraci.length,
+        jmena: this.stav.faze === 'satna' ? this.stav.hraci.map((h) => h.jmeno) : [],
+      });
     }
 
     const token = url.searchParams.get('token');

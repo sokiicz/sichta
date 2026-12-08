@@ -196,7 +196,7 @@ export function NastaveniHry({ nastaveni, pocetHracu, onZmenit, onZpet }: {
       </Rostouci>
 
       <Poznamka>Po rozdání rolí už se nastavení měnit nedá.</Poznamka>
-      <Tlacitko druh="hlavni" vyska={76} onClick={onZpet}>HOTOVO</Tlacitko>
+      <Tlacitko druh="hlavni" vyska={62} onClick={onZpet}>HOTOVO</Tlacitko>
     </Obrazovka>
   );
 }

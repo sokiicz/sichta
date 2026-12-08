@@ -168,9 +168,16 @@ describe('Šeptanda', () => {
           // Dostanu přesně svou větu, ani jinou, ani žádnou navíc.
           expect(p.ja.septanda).toBe(moje);
 
+          // Historie šeptand jsou jen moje věty, každá ze svého kola.
+          const kola = [...stav.historie, ...(stav.aktualni ? [stav.aktualni] : [])];
+          for (const x of p.ja.septandy) {
+            expect(kola.find((kk) => kk.cislo === x.kolo)?.septanda[h.id]).toBe(x.text);
+          }
+          const vlastni = new Set([moje, ...p.ja.septandy.map((x) => x.text)]);
+
           // Dva hráči můžou dostat shodnou větu, a to je v pořádku. Únik by
           // bylo, kdyby v mých datech byla věta, kterou já sám nedostal.
-          if (veta !== moje) {
+          if (!vlastni.has(veta)) {
             expect(JSON.stringify(p), `seed ${seed}, ${h.id}`).not.toContain(veta);
             kontrol++;
           }

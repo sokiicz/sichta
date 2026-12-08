@@ -45,6 +45,21 @@ export async function zalozitMistnost(): Promise<string> {
   return d.kod;
 }
 
+/**
+ * Přezdívky, které už v šatně někdo má. Jen pro nabídku přezdívek, takže
+ * chyba sítě nic nerozbije: vrátí se prázdný seznam a nabídka zůstane celá.
+ */
+export async function obsazenaJmena(kod: string): Promise<string[]> {
+  try {
+    const r = await fetch(`${zakladnaUrl()}/api/mistnost/${kod}`);
+    if (!r.ok) return [];
+    const d = (await r.json()) as { jmena?: unknown };
+    return Array.isArray(d.jmena) ? d.jmena.filter((j): j is string => typeof j === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
 interface Nastaveni {
   kod: string;
   jmeno: string;

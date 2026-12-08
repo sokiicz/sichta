@@ -28,7 +28,7 @@ export function Uvod({ siteDostupna, chyba, rozehrana, onPokracovat, onZahodit, 
   const vyska = tesno ? 62 : 78;
   return (
     <Obrazovka rez>
-      <div style={{ flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: tesno ? 12 : 24 }}>
+      <div style={{ flexGrow: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: tesno ? 12 : 24 }}>
         {!tesno && <Znacka velikost={nizky ? 72 : 96} />}
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: tesno ? 6 : 10 }}>
           <span style={{ fontFamily: 'var(--font-nadpis)', fontSize: tesno ? 50 : 72, lineHeight: 0.88, letterSpacing: '0.04em', color: 'var(--ocel-50)' }}>
@@ -59,7 +59,7 @@ export function Uvod({ siteDostupna, chyba, rozehrana, onPokracovat, onZahodit, 
           </>
         ) : (
           <>
-            <Tlacitko druh="hlavni" onClick={onHotSeat} vyska={82} male>HRÁT NA JEDNOM TELEFONU</Tlacitko>
+            <Tlacitko druh="hlavni" onClick={onHotSeat} vyska={68} male>HRÁT NA JEDNOM TELEFONU</Tlacitko>
             <Poznamka>Hra po síti zatím není nastavená. Telefon si budete podávat dokola.</Poznamka>
           </>
         )}
@@ -79,13 +79,32 @@ export function Uvod({ siteDostupna, chyba, rozehrana, onPokracovat, onZahodit, 
 
 // ---------------------------------------------------------------- přezdívka
 
-const NAVRHY = ['MISTR', 'NOČNÍ', 'SVÁŘEČ', 'VRÁTNÝ', 'KOTELNÍK', 'PŘESČAS'];
+const NAVRHY = [
+  'MISTR', 'NOČNÍ', 'SVÁŘEČ', 'VRÁTNÝ', 'KOTELNÍK', 'PŘESČAS',
+  'PÍCHAČKA', 'SIRÉNA', 'KLADIVO', 'JISKRA', 'ŠROUB', 'JEŘÁB',
+];
+const NABIZET = 6;
 
-export function Prezdivka({ vychozi, onHotovo, onZpet, onPravidla }: {
-  vychozi?: string; onHotovo: (jmeno: string) => void; onZpet: () => void; onPravidla: () => void;
+/** Je přezdívka u stolu zabraná? Stejná se rozliší číslem („MISTR 2"), i ta se počítá. */
+export function jeZabrana(jmeno: string, obsazena: readonly string[]): boolean {
+  const j = jmeno.trim().toLocaleUpperCase('cs');
+  if (!j) return false;
+  return obsazena.some((o) => {
+    const x = o.trim().toLocaleUpperCase('cs');
+    return x === j || (x.startsWith(`${j} `) && /^\d+$/.test(x.slice(j.length + 1)));
+  });
+}
+
+export function Prezdivka({ vychozi, obsazena = [], onHotovo, onZpet, onPravidla }: {
+  vychozi?: string;
+  /** Přezdívky, které už u stolu někdo má. Z nabídky zmizí. */
+  obsazena?: readonly string[];
+  onHotovo: (jmeno: string) => void; onZpet: () => void; onPravidla: () => void;
 }) {
   const [jmeno, setJmeno] = useState(vychozi ?? '');
   const platne = jmeno.trim().length > 0;
+  const nabidka = NAVRHY.filter((n) => !jeZabrana(n, obsazena)).slice(0, NABIZET);
+  const zabrana = jeZabrana(jmeno, obsazena);
 
   return (
     <Obrazovka>
@@ -105,13 +124,13 @@ export function Prezdivka({ vychozi, onHotovo, onZpet, onPravidla }: {
           id="prezdivka" type="text" value={jmeno} maxLength={12} autoComplete="nickname"
           onChange={(e) => setJmeno(e.target.value)}
           style={{
-            width: '100%', minHeight: 82, padding: '0 18px',
+            width: '100%', minHeight: 64, padding: '0 16px',
             border: 'var(--ram-akce) solid var(--rez-400)', background: 'rgba(0,0,0,0.25)',
             color: 'var(--ocel-50)', fontFamily: 'var(--font-nadpis)', fontSize: 34, letterSpacing: '0.04em',
           }}
         />
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 600, color: 'var(--text-tlum)' }}>
-          <span>Uvidí ji celý stůl. Stejná se rozliší číslem.</span>
+        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 12, fontWeight: 600, color: zabrana ? 'var(--text-akcent)' : 'var(--text-tlum)' }}>
+          <span>{zabrana ? 'Tuhle už u stolu někdo má. Dostane číslo, nebo vyber jinou.' : 'Uvidí ji celý stůl. Stejná se rozliší číslem.'}</span>
           <span style={{ fontFamily: 'var(--font-nadpis)' }}>{jmeno.length} / 12</span>
         </div>
       </div>
@@ -119,7 +138,7 @@ export function Prezdivka({ vychozi, onHotovo, onZpet, onPravidla }: {
       <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
         <Popisek>NEBO SI VEM JEDNU Z TĚCHHLE</Popisek>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          {NAVRHY.map((n) => (
+          {nabidka.map((n) => (
             <button
               key={n} type="button" data-mereni="navrh-jmena" onClick={() => setJmeno(n)}
               style={{
@@ -134,11 +153,11 @@ export function Prezdivka({ vychozi, onHotovo, onZpet, onPravidla }: {
         </div>
       </div>
 
-      <Rostouci style={{ justifyContent: 'flex-end' }}>
+      <Rostouci zarovnat="dolu" style={{ minHeight: 0 }}>
         <Poznamka>Ber takovou, na kterou se dá zavolat přes stůl. Budete na sebe celý večer křičet.</Poznamka>
       </Rostouci>
 
-      <Tlacitko druh={platne ? 'hlavni' : 'tichy'} vyska={82} onClick={platne ? () => onHotovo(jmeno.trim()) : undefined}>
+      <Tlacitko druh={platne ? 'hlavni' : 'tichy'} vyska={68} onClick={platne ? () => onHotovo(jmeno.trim()) : undefined}>
         DO ŠATNY
       </Tlacitko>
     </Obrazovka>
@@ -192,7 +211,7 @@ function VelkyQr({ odkaz, kod, onZavrit }: { odkaz: string; kod: string; onZavri
           Namiř na kód foťák telefonu. Otevře se šichta a zbývá jen přezdívka.
         </div>
       </div>
-      <Tlacitko druh="hlavni" vyska={72} onClick={onZavrit}>ZAVŘÍT</Tlacitko>
+      <Tlacitko druh="hlavni" vyska={62} onClick={onZavrit}>ZAVŘÍT</Tlacitko>
     </div>
   );
 }
@@ -311,7 +330,7 @@ export function Satna({
         Tři minuty. Pak rozhoduje jen to, jak hrajete a jak mluvíte.
       </Poznamka>
 
-      <Blok style={{ flexGrow: 1, minHeight: 0, overflowY: 'auto' }}>
+      <Blok style={{ flexGrow: 1, flexShrink: 1, minHeight: 150, overflowY: 'auto', overscrollBehavior: 'contain' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
           <Popisek>SEŠLI SE</Popisek>
           <span style={{ fontFamily: 'var(--font-nadpis)', fontSize: 19, color: 'var(--text-akcent)' }}>
@@ -376,11 +395,11 @@ export function Satna({
       {!jsemZakladatel ? (
         <Veta>Až vás bude dost, zakladatel šichtu spustí.</Veta>
       ) : dost ? (
-        <Tlacitko druh="hlavni" vyska={72} onClick={onZacit}>ZAČÍT ŠICHTU</Tlacitko>
+        <Tlacitko druh="hlavni" vyska={62} onClick={onZacit}>ZAČÍT ŠICHTU</Tlacitko>
       ) : muzePridat ? (
-        <Tlacitko druh="hlavni" vyska={72} onClick={onPridat}>PŘIDAT HRÁČE</Tlacitko>
+        <Tlacitko druh="hlavni" vyska={62} onClick={onPridat}>PŘIDAT HRÁČE</Tlacitko>
       ) : (
-        <Tlacitko druh="tichy" vyska={72}>{`CHYBÍ ${MIN_HRACU - pritomni.length}`}</Tlacitko>
+        <Tlacitko druh="tichy" vyska={62}>{`CHYBÍ ${MIN_HRACU - pritomni.length}`}</Tlacitko>
       )}
     </Obrazovka>
   );
@@ -426,7 +445,7 @@ export function KodSichty({ onHotovo, onZpet, chyba }: {
 
       {chyba && <Poznamka varovna>{chyba}</Poznamka>}
 
-      <div style={{ flexGrow: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 8, alignContent: 'end' }}>
+      <div style={{ flexGrow: 1, display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 8, alignContent: 'end' }}>
         {[...ABECEDA_KODU].map((z) => (
           <button key={z} type="button" data-mereni="klavesa" onClick={() => pridat(z)}
             style={{ minHeight: 56, border: '3px solid var(--ram)', background: 'var(--blok)', color: 'var(--ocel-50)', fontFamily: 'var(--font-nadpis)', fontSize: 22 }}>
@@ -442,7 +461,7 @@ export function KodSichty({ onHotovo, onZpet, chyba }: {
         </button>
       </div>
 
-      <Tlacitko druh={platny ? 'hlavni' : 'tichy'} vyska={82} onClick={platny ? () => onHotovo(kod) : undefined}>
+      <Tlacitko druh={platny ? 'hlavni' : 'tichy'} vyska={68} onClick={platny ? () => onHotovo(kod) : undefined}>
         {platny ? 'PŘIPOJIT SE' : 'ŠEST ZNAKŮ'}
       </Tlacitko>
     </Obrazovka>
@@ -467,7 +486,7 @@ export function Pripojuji({ kod, stav, onZpet }: { kod: string; stav: string; on
             : 'Moment.'}
         </div>
       </div>
-      <Tlacitko vyska={76} onClick={onZpet}>ZPĚT</Tlacitko>
+      <Tlacitko vyska={62} onClick={onZpet}>ZPĚT</Tlacitko>
     </Obrazovka>
   );
 }
@@ -490,7 +509,7 @@ export function Nepustili({ kod, duvod, onZpet }: { kod: string; duvod: string; 
           {DUVODY[duvod] ?? 'Server šichty odmítl připojení.'}
         </div>
       </div>
-      <Tlacitko druh="hlavni" vyska={76} onClick={onZpet}>ZPĚT NA ÚVOD</Tlacitko>
+      <Tlacitko druh="hlavni" vyska={62} onClick={onZpet}>ZPĚT NA ÚVOD</Tlacitko>
     </Obrazovka>
   );
 }

@@ -13,7 +13,7 @@ export function Konec({ vitez, duvod, sicht, padlo, stinu, onOdhalit }: {
 }) {
   return (
     <Obrazovka tmava rez>
-      <div style={{ flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: 22, textAlign: 'center' }}>
+      <div style={{ flexGrow: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: 22, textAlign: 'center' }}>
         <Znacka velikost={76} />
         <div>
           <Popisek>{vitez ? 'VYHRÁVAJÍ' : 'KONEC ŠICHTY'}</Popisek>
@@ -39,7 +39,7 @@ export function Konec({ vitez, duvod, sicht, padlo, stinu, onOdhalit }: {
         ))}
       </div>
 
-      <Tlacitko druh="hlavni" vyska={82} onClick={onOdhalit}>KDO BYL KDO</Tlacitko>
+      <Tlacitko druh="hlavni" vyska={68} onClick={onOdhalit}>KDO BYL KDO</Tlacitko>
     </Obrazovka>
   );
 }
@@ -107,11 +107,11 @@ export function Odhaleni({ hraci, cuch, jsemZakladatel, onPrubeh, onZnovu }: {
       </Rostouci>
 
       <div style={{ display: 'flex', gap: 11 }}>
-        <div style={{ flexGrow: 1 }}><Tlacitko vyska={72} onClick={onPrubeh}>PRŮBĚH</Tlacitko></div>
+        <div style={{ flexGrow: 1 }}><Tlacitko vyska={62} onClick={onPrubeh}>PRŮBĚH</Tlacitko></div>
         <div style={{ flexGrow: 1 }}>
           {jsemZakladatel
-            ? <Tlacitko druh="hlavni" vyska={72} onClick={onZnovu}>JEŠTĚ JEDNOU</Tlacitko>
-            : <Tlacitko druh="tichy" vyska={72}>ČEKÁ SE NA ZAKLADATELE</Tlacitko>}
+            ? <Tlacitko druh="hlavni" vyska={62} onClick={onZnovu}>JEŠTĚ JEDNOU</Tlacitko>
+            : <Tlacitko druh="tichy" vyska={62}>ČEKÁ SE NA ZAKLADATELE</Tlacitko>}
         </div>
       </div>
     </Obrazovka>
@@ -214,7 +214,7 @@ export function Prehled({ kola, onZpet }: { kola: KoloPrehled[]; onZpet: () => v
       <Rostouci style={{ gap: 11 }}>
         <SeznamKol kola={kola} prazdne="Ještě neproběhla žádná šichta." />
       </Rostouci>
-      <Tlacitko vyska={76} onClick={onZpet}>ZPĚT</Tlacitko>
+      <Tlacitko vyska={62} onClick={onZpet}>ZPĚT</Tlacitko>
     </Obrazovka>
   );
 }

@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import {
-  Blok, Hlavicka, Obrazovka, Odpocet, Poznamka, Popisek, Razitko,
-  Rostouci, Stitek, Tlacitko, Ukazatel, Veta, Volba,
+  Blok, Fajfka, Hlavicka, Obrazovka, Odpocet, Poznamka, Popisek, Razitko,
+  Rostouci, StavVolby, Stitek, Tlacitko, Ukazatel, Veta, Volba,
 } from '../ui/primitives';
+import { SeznamSeptand } from './sichta';
 
 export interface Kdo { id: string; jmeno: string; zivy: boolean }
 
@@ -15,13 +17,19 @@ export interface Kdo { id: string; jmeno: string; zivy: boolean }
  * Kdo už chce dál, je vidět. Je to nátlak sám o sobě a zároveň informace
  * do hry: kdo pořád spěchá pryč od rozpravy, si toho možná moc nepřeje.
  */
-export function Rozprava({ sekundy, celkem, hlasovani, onDal, onChciDal }: {
+export function Rozprava({ sekundy, celkem, hlasovani, septandy, onDal, onChciDal }: {
   sekundy: number | null; celkem: number;
   /** null na jednom telefonu, tam rozhoduje ten, kdo ho drží. */
   hlasovani: { kolik: number; potreba: number; jaChci: boolean } | null;
+  /**
+   * Moje šeptandy, ukážou se podržením. Na jednom telefonu null: telefon leží
+   * na stole a patří všem. Lišta je stejná pro každého, ať má šeptandu, nebo ne.
+   */
+  septandy: { kolo: number; text: string }[] | null;
   onDal: () => void;
   onChciDal: () => void;
 }) {
+  const [drzim, setDrzim] = useState(false);
   const obsah = (
     <>
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
@@ -35,16 +43,17 @@ export function Rozprava({ sekundy, celkem, hlasovani, onDal, onChciDal }: {
         </div>
       )}
 
-      <div style={{ border: '4px solid var(--ram)', padding: '20px 24px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
-        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <div style={{ border: '4px solid var(--ram)', padding: '12px 18px', display: 'flex', alignItems: 'center', gap: 12 }}>
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <rect x="5" y="2" width="14" height="20" rx="2.5" stroke="var(--ocel-300)" strokeWidth="2" />
           <path d="M10 18h4" stroke="var(--ocel-300)" strokeWidth="2" strokeLinecap="round" />
         </svg>
-        <span style={{ fontFamily: 'var(--font-nadpis)', fontSize: 25, letterSpacing: '0.2em' }}>TELEFONY DOLŮ</span>
+        <span style={{ fontFamily: 'var(--font-nadpis)', fontSize: 21, letterSpacing: '0.14em', whiteSpace: 'nowrap' }}>TELEFONY DOLŮ</span>
       </div>
 
       <div style={{ fontSize: 'var(--t-prose-size)', lineHeight: 'var(--t-prose-lh)', color: 'var(--text-tlum)', textAlign: 'center', maxWidth: 265 }}>
-        Kdo byl na které šichtě si musíte připomenout nahlas. Přehled je teď zamčený. Po rozpravě každý tajně nominuje, koho chce před radu.
+        Kdo byl na které šichtě si musíte připomenout nahlas. Přehled je teď zamčený.
+        {septandy ? ' Svoji šeptandu si připomeneš podržením lišty dole.' : ''} Po rozpravě každý tajně nominuje, koho chce před radu.
       </div>
     </>
   );
@@ -69,14 +78,45 @@ export function Rozprava({ sekundy, celkem, hlasovani, onDal, onChciDal }: {
 
   return (
     <Obrazovka tmava>
-      <div style={{ flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 28 }}>
-        {obsah}
-      </div>
+      {drzim && septandy ? (
+        <div style={{ flexGrow: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 14, animation: 'odkryt 180ms ease-out' }}>
+          <Popisek>TVOJE ŠEPTANDA · JEN PRO TEBE</Popisek>
+          <SeznamSeptand septandy={septandy} />
+        </div>
+      ) : (
+        <div style={{ flexGrow: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 18 }}>
+          {obsah}
+        </div>
+      )}
+
+      {septandy && (
+        <button
+          type="button" data-mereni="odkryt-septandu"
+          onPointerDown={() => setDrzim(true)}
+          onPointerUp={() => setDrzim(false)}
+          onPointerLeave={() => setDrzim(false)}
+          onPointerCancel={() => setDrzim(false)}
+          onKeyDown={(e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); setDrzim(true); } }}
+          onKeyUp={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); setDrzim(false); } }}
+          onBlur={() => setDrzim(false)}
+          onContextMenu={(e) => e.preventDefault()}
+          aria-label="Podržením zobrazíš svou šeptandu"
+          style={{
+            minHeight: 48, flexShrink: 0, borderRadius: 999, touchAction: 'none',
+            border: `3px ${drzim ? 'solid' : 'dashed'} ${drzim ? 'var(--rez-400)' : 'var(--ram)'}`,
+            background: drzim ? 'rgba(232,139,69,0.12)' : 'transparent',
+            color: drzim ? 'var(--text-akcent)' : 'var(--text-tlum)',
+            fontFamily: 'var(--font-nadpis)', fontSize: 15, letterSpacing: '0.18em',
+          }}
+        >
+          {drzim ? 'PUSŤ A ZAKRYJE SE' : 'PODRŽ: TVOJE ŠEPTANDA'}
+        </button>
+      )}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
         <Tlacitko
           druh={hlasovani.jaChci ? 'hlavni' : 'vedlejsi'}
-          vyska={74}
+          vyska={62}
           onClick={onChciDal}
         >
           {hlasovani.jaChci ? 'CHCEŠ DÁL' : 'MÁM DOST ŘEČÍ'}
@@ -93,51 +133,80 @@ export function Rozprava({ sekundy, celkem, hlasovani, onDal, onChciDal }: {
 // ---------------------------------------------------------------- nominace
 
 /**
- * Nominace. Jedno tlačítko: s vybraným hráčem nominuje, bez výběru
- * nenominuje nikoho. Ťuknutí na vybraného ho zase odznačí. Nominovat nikoho
+ * Volba „nikoho" v nominaci a „zdržet se" v radě. Jsou to plnohodnotné tahy,
+ * proto mají v seznamu vlastní řádek. Dřív se schovávaly za odznačení
+ * vybraného jména a u stolu nebylo poznat, co vlastně platí.
+ */
+export const NIKOHO = '-nikoho';
+export const ZDRZET = '-zdrzet';
+
+/**
+ * Potvrzovací tlačítko pod seznamem. Plné, dokud je co odeslat. Jakmile
+ * server má přesně to, co je vybrané, ztichne a nese fajfku.
+ */
+function Potvrdit({ vybrany, odevzdano, napis, cil, onPotvrdit }: {
+  vybrany: string | null; odevzdano: string | null;
+  /** Nápis pro první odeslání. */
+  napis: string;
+  /** Jak se vybraná volba jmenuje, pro „ZMĚNIT NA" a „ODESLÁNO". */
+  cil: string;
+  onPotvrdit: () => void;
+}) {
+  if (vybrany === null) return <Tlacitko druh="tichy" vyska={64}>VYBER ZE SEZNAMU</Tlacitko>;
+  if (vybrany === odevzdano) {
+    return <Tlacitko druh="vedlejsi" vyska={64} ikona={<Fajfka />}>{`ODESLÁNO: ${cil}`}</Tlacitko>;
+  }
+  return <Tlacitko druh="hlavni" vyska={64} onClick={onPotvrdit}>{odevzdano === null ? napis : `ZMĚNIT NA: ${cil}`}</Tlacitko>;
+}
+
+/**
+ * Nominace. Ťuknutí na řádek vybírá, tlačítko odesílá. Nominovat nikoho
  * je plnohodnotný tah, ne zapomenutí: bez toho by musel každý někoho
  * navrhnout, což nutí lidi střílet naslepo a rozbíjí šeptandu.
  */
 export function Nominace({ kdo, jaId, vybrany, sekundy, odevzdano, imunni, onVybrat, onPotvrdit }: {
-  kdo: Kdo[]; jaId: string; vybrany: string | null; sekundy: number | null;
-  /** Co server už má: id nominovaného, 'nikoho', nebo null před odevzdáním. */
+  kdo: Kdo[]; jaId: string;
+  /** Id vybraného, `NIKOHO`, nebo null, dokud se nevybíralo. */
+  vybrany: string | null; sekundy: number | null;
+  /** Co server už má: id nominovaného, `NIKOHO`, nebo null před odevzdáním. */
   odevzdano: string | null;
   /** Kdo má z noci imunitu. Nominovat ho jde, do rady se ale nedostane. */
   imunni: string | null;
   onVybrat: (id: string | null) => void; onPotvrdit: () => void;
 }) {
-  const cil = kdo.find((k) => k.id === vybrany);
-  const sedi = odevzdano !== null && (cil ? odevzdano === cil.id : odevzdano === 'nikoho');
+  const nazev = (id: string) => (id === NIKOHO ? 'NIKOHO' : kdo.find((k) => k.id === id)?.jmeno.toUpperCase() ?? '?');
   return (
     <Obrazovka>
       <Hlavicka nadpis="NOMINACE" vpravo={<Odpocet sekundy={sekundy} />} />
       <Veta>Koho chceš před radu? Nominují všichni naráz.</Veta>
 
-      <Rostouci style={{ gap: 9 }}>
+      <Rostouci style={{ gap: 8 }}>
         {kdo.filter((k) => k.zivy).map((k) => (
           <Volba
-            key={k.id} zvoleno={k.id === vybrany} vypnuto={k.id === jaId || k.id === imunni}
-            onClick={() => onVybrat(k.id === vybrany ? null : k.id)}
+            key={k.id} zvoleno={k.id === vybrany} odeslano={k.id === odevzdano}
+            vypnuto={k.id === jaId || k.id === imunni}
+            onClick={() => onVybrat(k.id)}
             vpravo={k.id === jaId ? <Stitek tlumeny>TO JSI TY</Stitek> : k.id === imunni ? <Stitek tlumeny>IMUNITA</Stitek> : undefined}
           >
             {k.jmeno.toUpperCase()}
           </Volba>
         ))}
+        <Volba popis="NIKOHO" zvoleno={vybrany === NIKOHO} odeslano={odevzdano === NIKOHO} onClick={() => onVybrat(NIKOHO)}>
+          NIKOHO
+        </Volba>
       </Rostouci>
 
       <Poznamka>
-        Před radu jdou dva s nejvíc nominacemi. Sebe nominovat nejde. Když
-        nenominuje nikdo, tohle kolo nikdo neodejde.
+        Před radu jdou dva s nejvíc nominacemi. Když nenominuje nikdo, tohle
+        kolo nikdo neodejde.
       </Poznamka>
 
-      <Tlacitko druh={sedi ? 'vedlejsi' : 'hlavni'} vyska={78} onClick={onPotvrdit}>
-        {cil ? `NOMINOVAT: ${cil.jmeno.toUpperCase()}` : 'NENOMINOVAT NIKOHO'}
-      </Tlacitko>
-      {odevzdano !== null && (
-        <div style={{ textAlign: 'center', fontSize: 'var(--t-meta-size)', fontWeight: 600, letterSpacing: '0.08em', color: 'var(--text-tlum)' }}>
-          {sedi ? 'Odevzdáno. Změnit to jde, dokud běží čas.' : 'Ještě jsi to nepotvrdil.'}
-        </div>
-      )}
+      <Potvrdit
+        vybrany={vybrany} odevzdano={odevzdano} onPotvrdit={onPotvrdit}
+        cil={vybrany ? nazev(vybrany) : ''}
+        napis={vybrany === NIKOHO ? 'NENOMINOVAT NIKOHO' : `NOMINOVAT: ${vybrany ? nazev(vybrany) : ''}`}
+      />
+      <StavVolby vybrano={vybrany} odeslano={odevzdano} nazev={nazev} />
     </Obrazovka>
   );
 }
@@ -154,7 +223,7 @@ export function Kandidati({ kandidati, nepostupuji, imunni, podil, onPreskocit }
     <Obrazovka>
       <Hlavicka nadpis="PŘED RADU" vpravo={<Stitek tlumeny>{kandidati.length === 1 ? 'JDE JEDEN' : kandidati.length === 2 ? 'JDOU DVA' : `JDOU ${kandidati.length}`}</Stitek>} />
 
-      <Rostouci style={{ justifyContent: 'center', gap: 14 }}>
+      <Rostouci zarovnat="stred" style={{ gap: 12 }}>
         {kandidati.map((k, i) => (
           <Blok
             key={k.id} silny akcentni
@@ -204,7 +273,7 @@ export function PosledniSlovo({ mluvi, poradi, celkem, dalsi, sekundy, podil, on
     <Obrazovka tmava>
       <Hlavicka nadpis="POSLEDNÍ SLOVO" vpravo={<Stitek tlumeny>{poradi} / {celkem}</Stitek>} />
 
-      <div style={{ flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: 24 }}>
+      <div style={{ flexGrow: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: 24 }}>
         <Popisek>TEĎ MLUVÍ</Popisek>
         <div style={{ border: '4px solid var(--rez-400)', background: 'rgba(232,139,69,0.12)', padding: '26px 30px', textAlign: 'center' }}>
           <div style={{ fontFamily: 'var(--font-nadpis)', fontSize: 52, lineHeight: 0.94, letterSpacing: '0.02em', color: 'var(--text-akcent)' }}>
@@ -234,21 +303,21 @@ export function PosledniSlovo({ mluvi, poradi, celkem, dalsi, sekundy, podil, on
 // ---------------------------------------------------------------- rada
 
 /**
- * Rada. Jedno tlačítko: s vybraným kandidátem odevzdá hlas, bez výběru se
- * zdrží. Ťuknutí na vybraného ho odznačí. Vyhoštění chce nadpoloviční většinu
- * odevzdaných hlasů a nejméně dva, jinak nikdo neodchází. Stín, který se
- * zdrží, svůj jediný hlas neutratí.
+ * Rada. Ťuknutí na řádek vybírá, tlačítko odesílá. Vyhoštění chce
+ * nadpoloviční většinu odevzdaných hlasů a nejméně dva, jinak nikdo
+ * neodchází. Stín, který se zdrží, svůj jediný hlas neutratí.
  */
 export function Rada({ kandidati, vybrany, sekundy, jsemStin, hlasUtracen, odevzdano, onVybrat, onPotvrdit }: {
-  kandidati: Kdo[]; vybrany: string | null; sekundy: number | null;
+  kandidati: Kdo[];
+  /** Id vybraného kandidáta, `ZDRZET`, nebo null, dokud se nevybíralo. */
+  vybrany: string | null; sekundy: number | null;
   jsemStin: boolean; hlasUtracen: boolean;
-  /** Co server už má: id kandidáta, 'zdrzel', nebo null před odevzdáním. */
+  /** Co server už má: id kandidáta, `ZDRZET`, nebo null před odevzdáním. */
   odevzdano: string | null;
   onVybrat: (id: string | null) => void; onPotvrdit: () => void;
 }) {
   const muzeHlasovat = !jsemStin || !hlasUtracen;
-  const cil = kandidati.find((k) => k.id === vybrany);
-  const sedi = odevzdano !== null && (cil ? odevzdano === cil.id : odevzdano === 'zdrzel');
+  const nazev = (id: string) => (id === ZDRZET ? 'ZDRŽET SE' : kandidati.find((k) => k.id === id)?.jmeno.toUpperCase() ?? '?');
   return (
     <Obrazovka>
       <Hlavicka nadpis="RADA" vpravo={<Odpocet sekundy={sekundy} />} />
@@ -256,42 +325,45 @@ export function Rada({ kandidati, vybrany, sekundy, jsemStin, hlasUtracen, odevz
       {jsemStin ? (
         <Poznamka varovna={!hlasUtracen}>
           {hlasUtracen
-            ? 'Svůj hlas stínu jsi už utratil. Mluvit můžeš dál, hlasovat ne.'
+            ? 'Hlas stínu je utracený. Mluvit můžeš dál, hlasovat ne.'
             : 'Máš jeden hlas stínu na celý zbytek hry. Jakmile ho použiješ, je pryč, ať rada dopadne jakkoliv.'}
         </Poznamka>
       ) : (
         <Veta>Kdo dnes odchází? Hlasy uvidí celý stůl.</Veta>
       )}
 
-      <Rostouci style={{ justifyContent: 'center', gap: 12 }}>
+      <Rostouci style={{ gap: 8 }}>
         {kandidati.map((k) => (
-          <Tlacitko
-            key={k.id} vyska={128} zvoleno={k.id === vybrany}
-            druh={muzeHlasovat ? 'vedlejsi' : 'tichy'}
-            onClick={muzeHlasovat ? () => onVybrat(k.id === vybrany ? null : k.id) : undefined}
+          <Volba
+            key={k.id} zvoleno={k.id === vybrany} odeslano={k.id === odevzdano}
+            vypnuto={!muzeHlasovat}
+            onClick={() => onVybrat(k.id)}
           >
             {k.jmeno.toUpperCase()}
-          </Tlacitko>
+          </Volba>
         ))}
+        {muzeHlasovat && (
+          <Volba popis="ZDRŽET SE" zvoleno={vybrany === ZDRZET} odeslano={odevzdano === ZDRZET} onClick={() => onVybrat(ZDRZET)}>
+            ZDRŽET SE
+          </Volba>
+        )}
       </Rostouci>
 
-      <Poznamka>Odchází jen ten, kdo má nadpoloviční většinu hlasů a aspoň dva. Zdržet se je taky odpověď.</Poznamka>
+      <Poznamka>Odchází jen ten, kdo má nadpoloviční většinu hlasů a aspoň dva.</Poznamka>
 
       {muzeHlasovat ? (
         <>
-          <Tlacitko druh={sedi ? 'vedlejsi' : 'hlavni'} vyska={78} onClick={onPotvrdit}>
-            {cil
-              ? `${jsemStin ? 'UTRATIT HLAS STÍNU' : 'ODEVZDAT HLAS'}: ${cil.jmeno.toUpperCase()}`
-              : 'ZDRŽET SE HLASOVÁNÍ'}
-          </Tlacitko>
-          {odevzdano !== null && (
-            <div style={{ textAlign: 'center', fontSize: 'var(--t-meta-size)', fontWeight: 600, letterSpacing: '0.08em', color: 'var(--text-tlum)' }}>
-              {sedi ? 'Odevzdáno. Změnit to jde, dokud běží čas.' : 'Ještě jsi to nepotvrdil.'}
-            </div>
-          )}
+          <Potvrdit
+            vybrany={vybrany} odevzdano={odevzdano} onPotvrdit={onPotvrdit}
+            cil={vybrany ? nazev(vybrany) : ''}
+            napis={vybrany === ZDRZET
+              ? 'ZDRŽET SE HLASOVÁNÍ'
+              : `${jsemStin ? 'UTRATIT HLAS STÍNU' : 'ODEVZDAT HLAS'}: ${vybrany ? nazev(vybrany) : ''}`}
+          />
+          <StavVolby vybrano={vybrany} odeslano={odevzdano} nazev={nazev} />
         </>
       ) : (
-        <Tlacitko druh="tichy" vyska={78}>JEN SE DÍVÁŠ</Tlacitko>
+        <Tlacitko druh="tichy" vyska={64}>JEN SE DÍVÁŠ</Tlacitko>
       )}
     </Obrazovka>
   );
@@ -313,7 +385,7 @@ export function Hlasy({ kandidati, hlasy, zdrzeliSe, nehlasovali, odkryto, tma, 
     return (
       <Obrazovka tmava>
         <Hlavicka nadpis="RADA" vpravo={<Stitek tlumeny>TMA</Stitek>} />
-        <div style={{ flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 22 }}>
+        <div style={{ flexGrow: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 22 }}>
           <div style={{ fontFamily: 'var(--font-nadpis)', fontSize: 40, lineHeight: 1.05, color: 'var(--ocel-50)' }}>
             DNES SE NEDOZVÍTE,<br />KDO KOHO VOLIL.
           </div>
@@ -415,7 +487,7 @@ export function Vyhosteni({ kolo, kdo, role, zbyvaSaboteru, zivych, podil, onPre
     <Obrazovka tmava>
       <Hlavicka nadpis="VYHOŠTĚNÍ" vpravo={<Stitek tlumeny>ŠICHTA {kolo}</Stitek>} />
 
-      <div style={{ flexGrow: 1, minHeight: 0, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 24 }}>
+      <div style={{ flexGrow: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 24 }}>
         {kdo ? (
           <>
             <div style={{ textAlign: 'center' }}>
@@ -431,7 +503,7 @@ export function Vyhosteni({ kolo, kdo, role, zbyvaSaboteru, zivych, podil, onPre
             <Poznamka>
               {role === 'saboter'
                 ? zbyvaSaboteru === 0
-                  ? 'To byl poslední.'
+                  ? 'Žádný další sabotér nezbývá.'
                   : `Zbývá ${zbyvaSaboteru === 1 ? 'jeden sabotér' : `${zbyvaSaboteru} sabotéři`}.`
                 : 'Pracant. Sabotéři zůstali všichni.'}{' '}
               {kdo} zůstává u stolu, mluví dál a má jeden hlas stínu na zbytek hry.

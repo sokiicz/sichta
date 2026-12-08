@@ -73,6 +73,11 @@ export interface Pohled {
     odmeny: Odmena[];
     /** Moje šeptanda. Každý má jinou a cizí se ven neposílá. */
     septanda: string | null;
+    /**
+     * Moje šeptandy ze všech kol, ať se dají připomenout v přehledu
+     * a v rozpravě. Jen moje a jen ty, které už přišly.
+     */
+    septandy: { kolo: number; text: string }[];
     /** Rozhodl jsem se nikoho nenominovat, respektive zdržet se hlasování. */
     nenominuju: boolean;
     zdrzelSeHlasovani: boolean;
@@ -253,6 +258,10 @@ export function pohledPro(s: Stav, jaId: HracId): Pohled {
       // Vlastní věta. Cizí šeptanda se z pohledu nedostane ven ani omylem,
       // protože se sem kopíruje jediný klíč, ne celý objekt.
       septanda: k?.septanda[jaId] ?? null,
+      septandy: [...s.historie, ...(k ? [k] : [])].flatMap((x) => {
+        const text = x.septanda?.[jaId];
+        return text ? [{ kolo: x.cislo, text }] : [];
+      }),
       nenominuju: k?.beznominace.includes(jaId) ?? false,
       zdrzelSeHlasovani: k?.zdrzeliSe.includes(jaId) ?? false,
       navrhy: jsemSaboter && noc && k
